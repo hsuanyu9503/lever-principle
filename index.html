@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>槓桿原理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 安靜、清楚的實驗桌，讓學生專心在槓桿本身
+   IDEA: 自然課的「槓桿實驗器」：有孔的槓桿尺、支架、指針與鉤碼盒
+   PICTURE: 整個畫面就是那台實驗器，可直接拖曳鉤碼操作
+   COLOUR and TYPE: 白底、深藍支架、黃色槓桿尺、銀色鉤碼，平衡時用洋紅提示；Noto Sans TC
+   LAYOUT: 一行標題與三個按鈕，下面就是實驗器；算式可收合 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10151f);--ink:light-dark(#1b2333,#e8edf5);--mute:light-dark(#5b6577,#9aa6b8);
+--stand:light-dark(#1d3a6b,#4a78c2);--standLt:light-dark(#2d528f,#6b95d8);
+--beam:light-dark(#f3c23a,#e7b52c);--beamEdge:light-dark(#b98a12,#a77c0e);--hole:light-dark(#5a4307,#3d2e05);
+--acc:#e0115f;--tray:light-dark(#eef1f5,#1b2230);--trayEdge:light-dark(#cfd5de,#2d3748);
+--btn:light-dark(#f1f3f7,#1c2433);--line:light-dark(#d9dee6,#2a3343)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.05;margin:0;font-weight:700}
+.hint{margin:4px 0 0;color:var(--mute);font-size:15px}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--stand);border-color:var(--stand);color:#fff}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stage{margin-top:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+svg{display:block;width:100%;height:auto}
+.w{cursor:grab}.dragging,.dragging *{cursor:grabbing!important}
+.eq{display:none;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;margin-top:4px}
+.eq.on{display:grid}
+.side{border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.side b{display:block;font-size:14px;color:var(--mute);font-weight:500}
+.side .f{font-size:17px}.side .t{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.sym{align-self:center;font-size:40px;font-weight:700;width:1.4em;text-align:center}
+.sym.ok{color:var(--acc)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0;text-align:center}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--btn);border:1px solid var(--line)}
+.tabs a{display:flex;align-items:center;min-height:42px;padding:0 18px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500}
+.tabs a.on{background:var(--stand);color:#fff}
+.tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:18px}
+.bar .hint{margin:0}
+[hidden]{display:none!important}
+:root{--fu:var(--stand);--ef:#e0115f;--ld:light-dark(#e07800,#ff9a2e)}
+h2{font-size:24px;line-height:1.2;margin:36px 0 12px}
+.pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pt{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.pt i{flex:none;width:30px;height:30px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;font-size:15px}
+.pt b{display:block;font-size:18px}.pt span{color:var(--mute);font-size:15px}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.seg button[aria-pressed=true]{background:var(--stand);border-color:var(--stand);color:#fff}
+.type{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:center}
+#tsvg{touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;border:1px solid var(--line);border-radius:16px}
+.desc .tag{display:inline-block;padding:2px 12px;border-radius:999px;font-weight:700;font-size:15px;color:#fff;background:var(--stand)}
+.desc p{margin:10px 0}.desc .read{font-size:15px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.desc .read strong{color:var(--ink)}
+.ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.card{border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px}
+.card svg{width:100%;height:auto}
+.card b{font-size:17px}.card span{color:var(--mute);font-size:15px;display:block}
+.quiz{display:grid;gap:8px}
+.q{display:grid;grid-template-columns:8em minmax(0,1fr);gap:8px 14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.q .nm{font-weight:700;font-size:17px}
+.q .ch{display:flex;gap:6px;flex-wrap:wrap}
+.q .ch button{min-height:40px;padding:0 14px;font-size:15px}
+.q .ch button.right{background:var(--acc);border-color:var(--acc);color:#fff}
+.q .ch button.wrong{opacity:.45;text-decoration:line-through}
+.q .fb{grid-column:1/-1;font-size:15px;color:var(--mute);margin:0}
+.q .fb:empty{display:none}
+@media(max-width:760px){.type{grid-template-columns:1fr}.pts{grid-template-columns:1fr}}
+@media(max-width:600px){.ex{grid-template-columns:1fr}.q{grid-template-columns:1fr}}
+@media(max-width:600px){.eq{grid-template-columns:1fr;}.sym{justify-self:center}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>槓桿原理</h1>
+  <nav class="tabs" aria-label="頁面">
+    <a href="#lab" data-v="lab">槓桿實驗</a>
+    <a href="#life" data-v="life">生活中的槓桿</a>
+  </nav>
+</header>
+<section id="v-lab">
+<div class="bar">
+  <p class="hint">從鉤碼盒拖曳鉤碼，掛到槓桿的孔上；拖離槓桿就能取下。</p>
+  <div class="ctrl">
+    <button id="hold" aria-pressed="false">扶住槓桿</button>
+    <button id="show" aria-pressed="false">顯示算式</button>
+    <button id="clear">全部取下</button>
+  </div>
+</div>
+<div class="stage" id="stage">
+<svg id="svg" viewBox="0 0 1000 730" aria-label="槓桿實驗器">
+  <defs>
+    <linearGradient id="metal" x1="0" x2="1">
+      <stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".7" stop-color="#b4bbc6"/><stop offset="1" stop-color="#7c8593"/>
+    </linearGradient>
+    <g id="wt">
+      <path d="M0 0 v6 M-4 1 a4 4 0 1 1 8 0" fill="none" stroke="#6b7480" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="-15" y="7" width="30" height="29" rx="5" fill="url(#metal)" stroke="#6b7480" stroke-width="1.2"/>
+      <rect x="-15" y="13" width="30" height="2.5" fill="#6b7480" opacity=".45"/>
+      <rect x="-15" y="28" width="30" height="2.5" fill="#6b7480" opacity=".45"/>
+      <circle cx="0" cy="38" r="2.6" fill="none" stroke="#6b7480" stroke-width="2"/>
+    </g>
+  </defs>
+
+  <!-- 支架 -->
+  <g id="stand">
+    <rect x="340" y="592" width="320" height="22" rx="8" fill="var(--stand)"/>
+    <rect x="360" y="586" width="280" height="8" rx="4" fill="var(--standLt)"/>
+    <rect x="490" y="210" width="20" height="384" rx="4" fill="var(--stand)"/>
+    <rect x="490" y="210" width="6" height="384" fill="var(--standLt)" opacity=".6"/>
+    <g id="scale"></g>
+  </g>
+
+  <!-- 扶住用的支撐 -->
+  <g id="props" style="display:none">
+    <rect x="72" y="228" width="16" height="366" rx="4" fill="var(--trayEdge)"/>
+    <rect x="912" y="228" width="16" height="366" rx="4" fill="var(--trayEdge)"/>
+    <text x="80" y="620" text-anchor="middle" font-size="15" fill="var(--mute)">扶住中</text>
+    <text x="920" y="620" text-anchor="middle" font-size="15" fill="var(--mute)">扶住中</text>
+  </g>
+
+  <!-- 槓桿尺 -->
+  <g id="beam">
+    <rect id="beamRect" x="70" y="182" width="860" height="42" rx="7" fill="var(--beam)" stroke="var(--beamEdge)" stroke-width="2"/>
+    <rect x="74" y="186" width="852" height="6" rx="3" fill="#fff" opacity=".35"/>
+    <g id="marks"></g>
+    <polygon points="500,334 492,316 508,316" fill="var(--acc)"/>
+    <line x1="500" y1="226" x2="500" y2="318" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <circle cx="500" cy="210" r="11" fill="var(--stand)" stroke="#fff" stroke-width="3"/>
+
+  <g id="hangs"></g>
+  <circle id="hl" r="17" fill="none" stroke="var(--acc)" stroke-width="4" style="display:none"/>
+  <g id="badge" style="display:none">
+    <rect x="440" y="120" width="120" height="44" rx="22" fill="var(--acc)"/>
+    <text x="500" y="150" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">平衡！</text>
+  </g>
+
+  <!-- 鉤碼盒 -->
+  <g id="tray">
+    <rect x="330" y="632" width="340" height="86" rx="16" fill="var(--tray)" stroke="var(--trayEdge)" stroke-width="2"/>
+    <text x="318" y="682" text-anchor="end" font-size="17" fill="var(--mute)">鉤碼盒</text>
+    <g id="trayW"></g>
+  </g>
+  <g id="drag" pointer-events="none"></g>
+</svg>
+</div>
+
+<div class="eq" id="eq" aria-live="polite">
+  <div class="side"><b>左邊：鉤碼個數 × 格數</b><div class="f" id="lf">—</div><div class="t" id="lt">0</div></div>
+  <div class="sym" id="sym">=</div>
+  <div class="side"><b>右邊：鉤碼個數 × 格數</b><div class="f" id="rf">—</div><div class="t" id="rt">0</div></div>
+</div>
+<p class="note">每個鉤碼一樣重；每一孔最多掛 6 個。可先「扶住槓桿」掛好鉤碼，讓學生預測後再「放手」。</p>
+</section>
+<section id="v-life" hidden>
+<h2>槓桿上的三個點</h2>
+<div class="pts">
+  <div class="pt"><i style="background:var(--fu)">支</i><div><b>支點</b><span>槓桿轉動時，固定不動的那一點。</span></div></div>
+  <div class="pt"><i style="background:var(--ef)">施</i><div><b>施力點</b><span>我們出力的地方，例如手握、手壓的位置。</span></div></div>
+  <div class="pt"><i style="background:var(--ld)">抗</i><div><b>抗力點</b><span>要移動的物體所在、阻力作用的地方。</span></div></div>
+</div>
+
+<h2>三種槓桿</h2>
+<div class="seg" id="seg">
+  <button data-t="0" aria-pressed="true">第一類槓桿</button>
+  <button data-t="1" aria-pressed="false">第二類槓桿</button>
+  <button data-t="2" aria-pressed="false">第三類槓桿</button>
+</div>
+<div class="type">
+  <svg id="tsvg" viewBox="0 0 800 340" aria-label="槓桿示意圖"></svg>
+  <div class="desc">
+    <span class="tag" id="ttag"></span>
+    <p id="tdesc"></p>
+    <p class="read" id="tread"></p>
+  </div>
+</div>
+<div class="ex" id="ex"></div>
+
+<h2>考考你：這是第幾類槓桿？</h2>
+<div class="quiz" id="quiz"></div>
+<p class="note">想一想：哪裡固定不動？手在哪裡出力？要移動的東西在哪裡？</p>
+</section>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg', P={x:500,y:210}, STEP=64, MAXN=6, MAXA=14;
+const $=id=>document.getElementById(id);
+const svg=$('svg'), hangs=$('hangs'), beam=$('beam'), hl=$('hl'), drag=$('drag');
+const cnt={}; for(let k=-6;k<=6;k++) if(k) cnt[k]=0;
+let ang=0, vel=0, held=false, dragging=null, target=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+
+// 孔位與刻度
+const marks=$('marks');
+for(let k=-6;k<=6;k++){
+  const x=P.x+k*STEP;
+  if(k) marks.append(el('circle',{cx:x,cy:P.y,r:6.5,fill:'var(--hole)'}));
+  if(k){const t=el('text',{x,y:P.y-13,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'var(--hole)'});t.textContent=Math.abs(k);marks.append(t)}
+}
+const scale=$('scale');
+for(let d=-15;d<=15;d+=5){
+  const r=d*Math.PI/180, x1=P.x+Math.sin(-r)*112, y1=P.y+Math.cos(r)*112, x2=P.x+Math.sin(-r)*(d?122:128), y2=P.y+Math.cos(r)*(d?122:128);
+  scale.append(el('line',{x1,y1,x2,y2,stroke:d?'var(--mute)':'var(--acc)','stroke-width':d?2:3.5,'stroke-linecap':'round'}));
+}
+// 鉤碼盒
+for(let i=0;i<6;i++) $('trayW').append(el('use',{href:'#wt',x:380+i*48,y:650,class:'w','data-src':'tray'}));
+
+const net=()=>{let s=0;for(const k in cnt)s+=cnt[k]*k;return s};
+const total=()=>Object.values(cnt).reduce((a,b)=>a+b,0);
+const holePos=k=>{const r=ang*Math.PI/180;return{x:P.x+k*STEP*Math.cos(r),y:P.y+k*STEP*Math.sin(r)}};
+
+function rebuild(){
+  hangs.innerHTML='';
+  for(const k in cnt){
+    if(!cnt[k])continue;
+    const g=el('g',{'data-k':k});
+    g.append(el('line',{x1:0,y1:0,x2:0,y2:24,stroke:'#6b7480','stroke-width':2}));
+    for(let i=0;i<cnt[k];i++) g.append(el('use',{href:'#wt',x:0,y:22+i*40,class:'w','data-k':k}));
+    hangs.append(g);
+  }
+  updateEq();
+}
+function updateEq(){
+  const side=s=>{const ks=Object.keys(cnt).map(Number).filter(k=>Math.sign(k)===s&&cnt[k]).sort((a,b)=>Math.abs(b)-Math.abs(a));
+    return{f:ks.length?ks.map(k=>`${cnt[k]}個×${Math.abs(k)}格`).join(' + '):'沒有鉤碼',t:ks.reduce((a,k)=>a+cnt[k]*Math.abs(k),0)}};
+  const L=side(-1),R=side(1);
+  $('lf').textContent=L.f;$('lt').textContent=L.t;$('rf').textContent=R.f;$('rt').textContent=R.t;
+  const s=$('sym');s.textContent=L.t===R.t?'=':L.t>R.t?'>':'<';s.className='sym'+(L.t===R.t&&total()?' ok':'');
+}
+
+// 動畫
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.04,(now-last)/1000);last=now;
+  const n=net();
+  const goal=held?0:(n?Math.sign(n)*Math.min(MAXA,5+1.5*Math.abs(n)):0);
+  if(reduce||held){ang=goal;vel=0}
+  else{vel+=(38*(goal-ang)-5*vel)*dt;ang+=vel*dt;
+    if(Math.abs(ang)>MAXA){ang=Math.sign(ang)*MAXA;vel*=-.3}}
+  beam.setAttribute('transform',`rotate(${ang.toFixed(3)} ${P.x} ${P.y})`);
+  for(const g of hangs.children){const p=holePos(+g.dataset.k);g.setAttribute('transform',`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`)}
+  if(target!==null){const p=holePos(target);hl.setAttribute('cx',p.x);hl.setAttribute('cy',p.y)}
+  const bal=!held&&!n&&total()>0&&Math.abs(ang)<.4&&Math.abs(vel)<1;
+  $('badge').style.display=bal?'':'none';
+  $('beamRect').setAttribute('stroke',bal?'var(--acc)':'var(--beamEdge)');
+  $('beamRect').setAttribute('stroke-width',bal?4:2);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// 拖曳
+const toSvg=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+function nearest(pt){
+  const hy=pt.y-22; let best=null,bd=1e9;
+  for(let k=-6;k<=6;k++){if(!k)continue;const h=holePos(k),dx=Math.abs(pt.x-h.x);
+    if(dx<34&&hy>h.y-70&&hy<h.y+300&&dx<bd&&cnt[k]<MAXN){bd=dx;best=k}}
+  return best;
+}
+function move(e){
+  if(!dragging)return;
+  const pt=toSvg(e);dragging.g.setAttribute('transform',`translate(${pt.x} ${pt.y-22})`);
+  target=nearest(pt);hl.style.display=target===null?'none':'';
+}
+svg.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.w');if(!t)return;
+  e.preventDefault();
+  if(t.dataset.k){const k=+t.dataset.k;cnt[k]--;rebuild();vel+=(k>0?-1:1)*6}
+  const g=el('g',{});g.append(el('use',{href:'#wt',x:0,y:0}));drag.append(g);
+  dragging={g};document.body.classList.add('dragging');
+  svg.setPointerCapture(e.pointerId);move(e);
+});
+svg.addEventListener('pointermove',move);
+const end=e=>{
+  if(!dragging)return;
+  if(target!==null){cnt[target]++;vel+=(target>0?1:-1)*6;rebuild()}
+  dragging.g.remove();dragging=null;target=null;hl.style.display='none';
+  document.body.classList.remove('dragging');
+};
+svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+
+// 按鈕
+$('hold').onclick=function(){held=!held;this.setAttribute('aria-pressed',held);this.textContent=held?'放手':'扶住槓桿';$('props').style.display=held?'':'none'};
+$('show').onclick=function(){const on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',on);this.textContent=on?'隱藏算式':'顯示算式';$('eq').classList.toggle('on',on)};
+$('clear').onclick=()=>{for(const k in cnt)cnt[k]=0;rebuild()};
+rebuild();
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+// 分頁
+const views=['lab','life'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'lab';
+  for(const n of views)$('v-'+n).hidden=n!==v;
+  for(const a of document.querySelectorAll('.tabs a'))a.classList.toggle('on',a.dataset.v===v);}
+addEventListener('hashchange',route);route();
+
+// 標記
+const C={'支':'var(--fu)','施':'var(--ef)','抗':'var(--ld)'};
+const mk=(x,y,c,r=11)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${C[c]}" stroke="var(--bg)" stroke-width="2.5"/><text x="${x}" y="${y+r*.4}" text-anchor="middle" font-size="${r*1.15}" font-weight="700" fill="#fff">${c}</text>`;
+const arr=(x,y1,y2,col='var(--ef)')=>{const d=y2>y1?1:-1;return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2-d*10}" stroke="${col}" stroke-width="5" stroke-linecap="round"/><polygon points="${x},${y2} ${x-9},${y2-d*14} ${x+9},${y2-d*14}" fill="${col}"/>`};
+
+// 三種槓桿互動圖（以格為單位，1 格 = 50）
+const T=[
+ {tag:'支點在中間',L:1,F:11,fu:4,dir:1,
+  desc:'支點在施力點和抗力點的中間。支點離抗力點比較近就省力，離施力點比較近就費力。拖曳三角形可以移動支點。'},
+ {tag:'抗力點在中間',L:4,F:11,fu:1,dir:-1,
+  desc:'抗力點在支點和施力點的中間。施力點離支點比抗力點遠，所以一定省力，但手要移動比較長的距離。'},
+ {tag:'施力點在中間',L:11,F:4,fu:1,dir:-1,
+  desc:'施力點在支點和抗力點的中間。抗力點離支點比較遠，所以一定費力；但抗力點移動得比較遠、比較快，用起來方便靈活。'}];
+let ti=0,push=0,pressing=false,dragFu=false;
+const sv=$('tsvg'),Y=200,gx=g=>100+g*50;
+function rot(px,py,x,a){const r=a*Math.PI/180,d=x-px;return[px+d*Math.cos(r),py+d*Math.sin(r)]}
+function arc(px,py,x,a){const r=Math.abs(x-px);if(r<1||Math.abs(a)<.05)return'';const[ex,ey]=rot(px,py,x,a);
+  return `<path d="M${x} ${py} A${r} ${r} 0 0 ${a>0?1:0} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 6" opacity=".8"/>`}
+function draw(){
+  const t=T[ti],fx=gx(t.fu),a=push*(t.dir>0?11:-11),lx=gx(t.L),ex=gx(t.F);
+  const[bx1,by1]=rot(fx,Y,gx(0),a),[bx2,by2]=rot(fx,Y,gx(12),a);
+  const[Lx,Ly]=rot(fx,Y,lx,a),[Fx,Fy]=rot(fx,Y,ex,a);
+  let ticks='';for(let g=0;g<=12;g++){const[x,y]=rot(fx,Y,gx(g),a);ticks+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="var(--hole)" opacity=".5"/>`}
+  const down=t.dir>0;
+  sv.innerHTML=`
+   <line x1="${fx-60}" y1="252" x2="${fx+60}" y2="252" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/>
+   <g style="color:var(--ef)">${arc(fx,Y,ex,a)}</g><g style="color:var(--ld)">${arc(fx,Y,lx,a)}</g>
+   <line x1="${bx1}" y1="${by1}" x2="${bx2}" y2="${by2}" stroke="var(--beam)" stroke-width="18" stroke-linecap="round"/>
+   <line x1="${bx1}" y1="${by1}" x2="${bx2}" y2="${by2}" stroke="var(--beamEdge)" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+   ${ticks}
+   <g id="fu" style="cursor:${ti===0?'ew-resize':'default'}"><polygon points="${fx},${Y+9} ${fx-26},252 ${fx+26},252" fill="var(--fu)"/><rect x="${fx-34}" y="${Y}" width="68" height="60" fill="transparent"/></g>
+   <rect x="${Lx-30}" y="${Ly-62}" width="60" height="52" rx="8" fill="var(--ld)"/>
+   <text x="${Lx}" y="${Ly-30}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">重物</text>
+   ${down?arr(Fx,Fy-120,Fy-12):arr(Fx,Fy+120,Fy+12)}
+   ${mk(fx,Y,'支',13)}${mk(Lx,Ly,'抗',13)}${mk(Fx,Fy,'施',13)}
+   <text x="${fx}" y="282" text-anchor="middle" font-size="18" font-weight="700" fill="var(--fu)">支點</text>
+   <text x="${Lx}" y="${Ly-74}" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ld)">抗力點</text>
+   <text x="${Fx+(Fx>680?-16:16)}" y="${down?Fy-96:Fy+104}" text-anchor="${Fx>680?'end':'start'}" font-size="18" font-weight="700" fill="var(--ef)">施力點</text>
+   <text x="400" y="328" text-anchor="middle" font-size="16" fill="var(--mute)">${push>.02?'虛線是兩個點移動的路線':'按住圖片，看看槓桿怎麼動'}</text>`;
+  const df=Math.abs(t.F-t.fu),dl=Math.abs(t.L-t.fu);
+  const verdict=df>dl?'施力點離支點比較遠 → <strong>省力</strong>，但施力點要移動比較遠':df<dl?'抗力點離支點比較遠 → <strong>費力</strong>，但抗力點移動得比較遠':'兩邊一樣遠 → <strong>不省力也不費力</strong>';
+  $('tread').innerHTML=`支點到施力點：<strong>${df} 格</strong>　支點到抗力點：<strong>${dl} 格</strong><br>${verdict}`;
+}
+function setType(i){ti=i;push=0;
+  for(const b of $('seg').children)b.setAttribute('aria-pressed',+b.dataset.t===i);
+  $('ttag').textContent=['第一類','第二類','第三類'][i]+'：'+T[i].tag;$('tdesc').textContent=T[i].desc;
+  renderEx();draw();}
+$('seg').onclick=e=>{const b=e.target.closest('button');if(b)setType(+b.dataset.t)};
+const sp=e=>{const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())};
+sv.addEventListener('pointerdown',e=>{sv.setPointerCapture(e.pointerId);
+  if(ti===0&&e.target.closest('#fu')){dragFu=true;push=0}else pressing=true;});
+sv.addEventListener('pointermove',e=>{if(!dragFu)return;const g=Math.round((sp(e).x-100)/50);T[0].fu=Math.max(2,Math.min(10,g));draw()});
+const up=()=>{pressing=false;dragFu=false};sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up);
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function loop(){const goal=pressing?1:0;const n=rm?goal:push+(goal-push)*.12;
+  if(n!==push){push=Math.abs(n-goal)<.002?goal:n;draw()}
+  requestAnimationFrame(loop)})();
+
+// 生活實例圖
+const EX=[
+ [{n:'翹翹板',s:'支點在中間的轉軸',svg:`<rect x="20" y="84" width="200" height="9" rx="4" fill="var(--beam)"/><polygon points="120,92 102,132 138,132" fill="var(--fu)"/><circle cx="45" cy="66" r="13" fill="var(--ld)"/><rect x="36" y="76" width="18" height="10" rx="3" fill="var(--ld)"/>${arr(205,30,80)}${mk(120,88,'支')}${mk(45,104,'抗')}${mk(205,104,'施')}`},
+  {n:'剪刀',s:'轉軸在手和紙的中間',svg:`<rect x="168" y="58" width="60" height="34" rx="3" fill="var(--tray)" stroke="var(--trayEdge)"/><line x1="48" y1="102" x2="222" y2="52" stroke="#8d96a3" stroke-width="7" stroke-linecap="round"/><line x1="48" y1="48" x2="222" y2="98" stroke="#6b7480" stroke-width="7" stroke-linecap="round"/><circle cx="36" cy="42" r="14" fill="none" stroke="var(--stand)" stroke-width="6"/><circle cx="36" cy="108" r="14" fill="none" stroke="var(--stand)" stroke-width="6"/>${mk(130,75,'支')}${mk(185,75,'抗')}${mk(62,75,'施')}`}],
+ [{n:'開瓶器',s:'瓶蓋邊緣在中間',svg:`<rect x="38" y="84" width="48" height="66" rx="10" fill="var(--trayEdge)"/><rect x="32" y="70" width="60" height="14" rx="3" fill="#8d96a3"/><line x1="40" y1="66" x2="222" y2="46" stroke="var(--stand)" stroke-width="10" stroke-linecap="round"/><path d="M88 62 v22 h-8" fill="none" stroke="var(--stand)" stroke-width="5"/>${arr(212,104,62)}${mk(40,66,'支')}${mk(90,84,'抗')}${mk(212,47,'施')}`},
+  {n:'獨輪車',s:'重物在輪子和把手中間',svg:`<line x1="40" y1="114" x2="224" y2="80" stroke="var(--stand)" stroke-width="7" stroke-linecap="round"/><polygon points="58,100 152,82 146,54 66,62" fill="var(--ld)" opacity=".85"/><circle cx="40" cy="114" r="22" fill="none" stroke="#6b7480" stroke-width="7"/>${arr(214,130,90)}${mk(40,114,'支')}${mk(104,78,'抗')}${mk(214,82,'施')}`}],
+ [{n:'鑷子',s:'手指壓在中間',svg:`<line x1="24" y1="75" x2="214" y2="62" stroke="#8d96a3" stroke-width="7" stroke-linecap="round"/><line x1="24" y1="75" x2="214" y2="88" stroke="#6b7480" stroke-width="7" stroke-linecap="round"/><circle cx="224" cy="75" r="7" fill="var(--ld)"/>${arr(110,22,58)}${arr(110,128,92)}${mk(24,75,'支')}${mk(206,75,'抗')}${mk(110,75,'施')}`},
+  {n:'釣魚竿',s:'前面的手在中間出力',svg:`<line x1="22" y1="138" x2="214" y2="26" stroke="var(--stand)" stroke-width="6" stroke-linecap="round"/><line x1="214" y1="26" x2="214" y2="100" stroke="var(--mute)" stroke-width="1.5"/><ellipse cx="214" cy="112" rx="16" ry="8" fill="var(--ld)"/>${arr(80,140,112)}${mk(30,133,'支')}${mk(214,28,'抗')}${mk(80,103,'施')}`}]];
+function renderEx(){$('ex').innerHTML=EX[ti].map(e=>`<div class="card"><svg viewBox="0 0 240 150" aria-hidden="true">${e.svg}</svg><b>${e.n}</b><span>${e.s}</span></div>`).join('')}
+
+// 測驗
+const Q=[['筷子',2,'手指在中間出力，夾菜的地方在最前端。'],['胡桃鉗',1,'核桃夾在中間，手握在把手的最遠端。'],
+ ['鐵鎚拔釘子',0,'鎚頭靠在木板上的地方是支點，在手和釘子中間。'],['掃把掃地',2,'上面的手不太動是支點，下面的手出力，掃把頭在最遠端。'],
+ ['天平',0,'支點在正中間，兩邊是托盤。'],['裁紙刀',1,'刀的轉軸是支點，紙在中間，手壓在刀柄末端。'],
+ ['麵包夾',2,'夾子相連的地方是支點，手在中間按，前端夾麵包。'],['老虎鉗',0,'轉軸在中間，一邊是把手，一邊夾東西。']];
+$('quiz').innerHTML=Q.map((q,i)=>`<div class="q" data-i="${i}"><span class="nm">${q[0]}</span><div class="ch">${['第一類','第二類','第三類'].map((c,j)=>`<button data-j="${j}">${c}</button>`).join('')}</div><p class="fb"></p></div>`).join('');
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const row=b.closest('.q'),q=Q[+row.dataset.i],j=+b.dataset.j;
+  if(row.querySelector('.right'))return;
+  if(j===q[1]){b.classList.add('right');row.querySelector('.fb').textContent='答對了！'+q[2]}
+  else{b.classList.add('wrong');row.querySelector('.fb').textContent='再想想看：哪裡是支點？'}};
+setType(0);
+}
+</script>
+</body>
+</html>
