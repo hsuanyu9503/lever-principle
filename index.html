@@ -136,6 +136,22 @@ details.concl p{margin:8px 0 2px;font-size:18px}
 .rot{display:none;margin:8px 0;padding:10px 14px;border-radius:12px;background:var(--tray);font-size:15px;text-align:center}
 body.stu .tabs,body.stu #xseg [data-m="2"],body.stu #xcon,body.stu #xqr{display:none!important}
 @media(orientation:portrait) and (max-width:600px){body.stu .rot{display:block}}
+@media(orientation:landscape) and (max-height:520px){
+  .wrap{padding:10px max(3vw,12px) 16px}
+  h1{font-size:22px}.tabs a{min-height:36px}
+  .xbar{margin-top:8px}.xbar button,.seg button{min-height:38px;font-size:15px;padding:0 12px}
+  #xwork{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:6px 14px;align-items:start}
+  #xwork>*{grid-column:2;margin-top:0}
+  #xhint{grid-column:1/-1;font-size:14px;margin:4px 0 0}
+  #xsvg{grid-column:1;grid-row:2/span 6;position:sticky;top:6px;margin-top:0}
+  .xr{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .kv{padding:6px 10px;border-radius:12px}.kv b{font-size:12px}.kv span{font-size:17px}.kv em{font-size:12px}
+  .kv.big,#xrec{grid-column:1/-1}#xrec{min-height:44px}
+  .fine span{font-size:26px}
+  .xres{grid-template-columns:1fr;gap:8px;margin-top:8px}
+  .xres th,.xres td{padding:5px 6px;font-size:14px}
+  details.concl{margin-top:8px}.note{font-size:12px}
+}
 @media(max-width:760px){.type{grid-template-columns:1fr}.pts{grid-template-columns:1fr}}
 @media(max-width:600px){.ex{grid-template-columns:1fr}.q{grid-template-columns:1fr}}
 @media(max-width:600px){.eq{grid-template-columns:1fr;}.sym{justify-self:center}header{align-items:flex-start}}
