@@ -91,8 +91,25 @@ h2{font-size:24px;line-height:1.2;margin:36px 0 12px}
 .sum2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 .sum2 .card svg{border:0;margin-top:6px}
 .rv{width:100%;margin-top:8px;border-radius:12px;min-height:52px;font-size:17px;text-align:left;padding:8px 16px;line-height:1.4}
-.rv.shown{background:var(--tray);border-color:var(--acc);font-weight:700}
+.rv.shown{background:transparent;border-style:dashed}
 .final{margin-top:16px}.final .rv{font-size:20px;text-align:center}
+:root{--save:light-dark(#0b8a63,#34c99a);--cost:light-dark(#d46a00,#ff9a2e)}
+.ans{margin-top:10px;border-radius:14px;padding:14px 18px;border:2px solid currentColor;animation:pop .35s ease-out}
+.ans.save{color:var(--save);background:color-mix(in srgb,var(--save) 10%,transparent)}
+.ans.cost{color:var(--cost);background:color-mix(in srgb,var(--cost) 10%,transparent)}
+.ans .big{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:clamp(26px,3.2vw,36px);font-weight:700;line-height:1.15}
+.ans .big span{font-size:inherit;display:inline;color:inherit}.ans .big .arm{color:var(--ink)}.ans .big .arm em{font-style:normal;color:var(--ef)}
+.ans .big .to{color:var(--mute);font-weight:500}
+.ans .ev{margin-top:8px;font-size:16px;color:var(--ink)}
+.ans .ev b{font-variant-numeric:tabular-nums}
+.ans.fin{color:var(--save);text-align:center}
+.ans.fin .big{justify-content:center}
+.two{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 18px;margin-top:12px}
+.tile{border:2px solid var(--save);border-radius:14px;padding:10px 22px;font-size:clamp(22px,2.6vw,30px);color:var(--ink);font-weight:500}
+.tile b{color:var(--ef)}.tile b.ld{color:var(--ld)}.tile strong{color:var(--save);margin-inline-start:4px}
+.or{font-size:22px;color:var(--mute);font-weight:700}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.ans{animation:none}}
 @media(max-width:700px){.sum2{grid-template-columns:1fr}}
 #xrec{align-self:center;min-height:52px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 #xrec:disabled{background:var(--btn);border-color:var(--line);color:var(--mute);cursor:not-allowed}
@@ -228,11 +245,15 @@ details.concl p{margin:8px 0 2px;font-size:18px}
 <div id="xsum" hidden>
   <div class="sum2">
     <div class="card"><b>實驗一：改變施力臂</b><span>固定抗力 20 公克重、抗力臂 3 格</span><svg id="xc0" viewBox="0 0 460 280" aria-label="實驗一結果"></svg>
-      <button class="rv" data-a="在其他條件相同時，施力臂越長，需要的施力越小 → 越省力！">問題一：施力臂越長，會越省力還是越費力？（點我看答案）</button></div>
+      <button class="rv" data-k="0">問題一：施力臂越長，會越省力還是越費力？（點我看答案）</button>
+      <div class="ans save" id="xa0" hidden><div class="big"><span class="arm"><em>施力臂</em>越長</span><span class="to">→</span><span>越省力</span></div><div class="ev" id="xev0"></div></div></div>
     <div class="card"><b>實驗二：改變抗力臂</b><span>固定抗力 20 公克重、施力臂 4 格</span><svg id="xc1" viewBox="0 0 460 280" aria-label="實驗二結果"></svg>
-      <button class="rv" data-a="在其他條件相同時，抗力臂越長，需要的施力越大 → 越費力！">問題二：抗力臂越長，會越省力還是越費力？（點我看答案）</button></div>
+      <button class="rv" data-k="1">問題二：抗力臂越長，會越省力還是越費力？（點我看答案）</button>
+      <div class="ans cost" id="xa1" hidden><div class="big"><span class="arm"><em style="color:var(--ld)">抗力臂</em>越長</span><span class="to">→</span><span>越費力</span></div><div class="ev" id="xev1"></div></div></div>
   </div>
-  <div class="final"><button class="rv" data-a="想要省力：讓施力臂變長，或讓抗力臂變短。">所以，想要省力可以怎麼做？（點我看答案）</button></div>
+  <div class="final"><button class="rv" data-k="2">所以，想要省力可以怎麼做？（點我看答案）</button>
+    <div class="ans fin" id="xa2" hidden><div class="big">想要省力，可以這樣做</div>
+      <div class="two"><div class="tile">讓<b>施力臂</b><strong>變長</strong></div><span class="or">或</span><div class="tile">讓<b class="ld">抗力臂</b><strong>變短</strong></div></div></div></div>
 </div>
 </section>
 <section id="v-life" hidden>
@@ -536,14 +557,15 @@ function table(){
   chart($('xchart'),m);
   $('xct').textContent=M[m].ct;
 }
-function chart(c,m){
+function chart(c,m,ann){
   const r=rec[m],x0=60,x1=440,y0=230,y1=44,X=a=>x0+(a-.5)*(x1-x0)/6,Y=f=>y0-f*(y0-y1)/MAXF;
   let g='';for(let f=0;f<=70;f+=10)g+=`<line x1="${x0}" y1="${Y(f)}" x2="${x1}" y2="${Y(f)}" stroke="var(--line)"/><text x="${x0-8}" y="${Y(f)+5}" text-anchor="end" font-size="13" fill="var(--mute)">${f}</text>`;
   for(let a=1;a<=6;a++)g+=`<text x="${X(a)}" y="${y0+20}" text-anchor="middle" font-size="13" fill="var(--mute)">${a}</text>`;
   const pts=[...r].sort((a,b)=>(m?a.L-b.L:a.E-b.E)).map(d=>[X(m?d.L:d.E),Y(d.F),d.F]);
   c.innerHTML=g+`<text x="${(x0+x1)/2}" y="${y0+44}" text-anchor="middle" font-size="14" fill="var(--ink)">${m?'抗力臂（格）':'施力臂（格）'}</text>
    <text x="14" y="16" font-size="14" fill="var(--ink)">施力（公克重）</text>
-   ${pts.length>1?`<polyline points="${pts.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="var(--ef)" stroke-width="3"/>`:''}
+   ${pts.length>1?`<polyline points="${pts.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="var(--ef)" stroke-width="${ann?5:3}"/>`:''}
+   ${ann&&pts.length>1?`<text x="${x1}" y="26" text-anchor="end" font-size="18" font-weight="700" fill="${m?'var(--cost)':'var(--save)'}">${m?'施力越來越大 ↗':'施力越來越小 ↘'}</text>`:''}
    ${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="var(--ef)" stroke="var(--bg)" stroke-width="2"/><text x="${p[0]}" y="${p[1]-12}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${p[2]}</text>`).join('')}
    ${pts.length?'':`<text x="${(x0+x1)/2}" y="130" text-anchor="middle" font-size="15" fill="var(--mute)">還沒有紀錄</text>`}`;
 }
@@ -551,11 +573,16 @@ function setMode(i){
   for(const b of $('xseg').children)b.setAttribute('aria-pressed',+b.dataset.m===i);
   const sum=i===2;$('xwork').hidden=sum;$('xsum').hidden=!sum;$('xclr').hidden=sum;
   if(sum){chart($('xc0'),0);chart($('xc1'),1);
-    for(const b of document.querySelectorAll('#xsum .rv')){if(b.dataset.q)b.textContent=b.dataset.q;b.classList.remove('shown')}return}
+    for(const b of document.querySelectorAll('#xsum .rv'))show(+b.dataset.k,false);return}
   m=i;E=M[i].E;L=M[i].L;setF(0);
   $('xhint').textContent=M[i].hint;$('xcon').open=false;table()}
-for(const b of document.querySelectorAll('#xsum .rv')){b.dataset.q=b.textContent;
-  b.onclick=()=>{const on=!b.classList.contains('shown');b.classList.toggle('shown',on);b.textContent=on?b.dataset.a:b.dataset.q}}
+function show(k,on){const b=document.querySelector(`#xsum .rv[data-k="${k}"]`);
+  b.classList.toggle('shown',on);b.textContent=b.textContent.replace(/（點我.*）$/,on?'（點我收起）':'（點我看答案）');
+  $('xa'+k).hidden=!on;
+  if(k<2){chart($('xc'+k),k,on);
+    const r=[...rec[k]].sort((a,b)=>k?a.L-b.L:a.E-b.E),nm=k?'抗力臂':'施力臂';
+    $('xev'+k).innerHTML=r.length>1?`實驗證據：${nm} <b>${r.map(d=>k?d.L:d.E).join(' → ')}</b> 格，施力 <b>${r.map(d=>d.F).join(' → ')}</b> 公克重，越來越${k?'大':'小'}。`:'記錄兩次以上，就能用數據看到施力的變化。'}}
+for(const b of document.querySelectorAll('#xsum .rv'))b.onclick=()=>show(+b.dataset.k,!b.classList.contains('shown'));
 $('xseg').onclick=e=>{const b=e.target.closest('button');if(b)setMode(+b.dataset.m)};
 let rep=0;const stop=()=>{clearTimeout(rep);clearInterval(rep)};
 for(const b of $('xfine').querySelectorAll('button')){const step=()=>setF(F+ +b.dataset.d);
